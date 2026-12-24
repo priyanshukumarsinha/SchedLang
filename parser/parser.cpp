@@ -109,6 +109,7 @@ void Parser::parseProperty(TaskNode &task){
 
     // next we expect an INT Token
     expect(TokenType::INT, "expected integer literal for property value");
+    p.value = cur.intVal;
     advance();
 
     // next we expect a semicolon
