@@ -1,0 +1,50 @@
+name: Build and test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-latest, name: schedlang-linux }
+          - { system: macos-latest, name: schedlang-mac }
+          - { system: windows-latest, name: schedlang-windows.exe }
+    runs-on: ${{ matrix.system }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: g++ -std=c++17 -O2 -Wall -Wextra -I. ${{ runner.os != 'macOS' && '-static' || '' }} main.cpp lexer/lexer.cpp parser/parser.cpp scheduler/scheduler.cpp -o ${{ matrix.name }}
+      - name: Test
+        run: python tests/run.py ./${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}
+
+  # Pushing a tag such as v1.0 puts the three programs on the Releases page
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" schedlang-* --repo "$GITHUB_REPOSITORY" --title "SchedLang $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
