@@ -1,39 +1,30 @@
-SRC_DIR = .
-LEXER_DIR = lexer
-PARSER_DIR = parser
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
 BUILD_DIR = build
+TARGET = $(BUILD_DIR)/schedlang
 
-SRCS = $(SRC_DIR)/main.cpp \
-	   $(LEXER_DIR)/lexer.cpp \
-	   $(PARSER_DIR)/parser.cpp 
-
-OBJS = $(BUILD_DIR)/main.o \
-	   $(BUILD_DIR)/lexer.o \
-	   $(BUILD_DIR)/parser.o 
-
-TARGET = $(BUILD_DIR)/slangparser
+SRCS = main.cpp lexer/lexer.cpp parser/parser.cpp scheduler/scheduler.cpp
+OBJS = $(SRCS:%.cpp=$(BUILD_DIR)/%.o)
 
 all: $(TARGET)
 
 # Build Executable
 $(TARGET): $(OBJS)
-	@mkdir -p $(BUILD_DIR)
-	g++ -o $(TARGET) $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
-# create main.o as in OBJS
-$(BUILD_DIR)/main.o: main.cpp lexer/lexer.h lexer lexer/token.h parser/parser.h
-	@mkdir -p $(BUILD_DIR)
-	g++ -I. -c main.cpp -o $(BUILD_DIR)/main.o
+# Every .cpp becomes a .o in build/. -MMD also writes down which headers it uses,
+# so changing a header rebuilds the right files
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) -MMD -I. -c $< -o $@
 
-# create lexer.o as in OBJS
-$(BUILD_DIR)/lexer.o: lexer/lexer.cpp lexer/lexer.h lexer lexer/token.h
-	@mkdir -p $(BUILD_DIR)
-	g++ -I. -c $(LEXER_DIR)/lexer.cpp -o $(BUILD_DIR)/lexer.o
+-include $(OBJS:.o=.d)
 
-# create parser.o as in OBJS
-$(BUILD_DIR)/parser.o: parser/parser.cpp lexer/lexer.h lexer lexer/token.h parser/parser.h
-	@mkdir -p $(BUILD_DIR)
-	g++ -I. -c $(PARSER_DIR)/parser.cpp -o $(BUILD_DIR)/parser.o
+# Build, then run every check
+test: $(TARGET)
+	python3 tests/run.py $(TARGET)
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+.PHONY: all test clean

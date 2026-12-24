@@ -1,48 +1,80 @@
 # SchedLang
 
-A small language for describing real-time tasks, their priorities and their deadlines. A lexer and a recursive descent parser, written in C++, read a program, build a syntax tree and check that it makes sense.
+A small language for describing real-time tasks. Write down each task's priority, deadline and duration, and SchedLang shows when each one runs and whether any deadline is missed.
 
-> **Status: in progress.** It reads and checks programs. Working out the order in which tasks would run is planned next.
+It is written in C++ from scratch: a lexer, a recursive descent parser, a syntax tree and a scheduler.
 
 ![SchedLang](project.png)
 
 ## Example
 
+`examples/missed.slang` has two repeating tasks that need 97% of the processor:
+
 ```
-task controlLoop {
-    deadline = 100;
-    priority = 5;
+task sensor {
+    priority = 2;
+    duration = 2;
+    deadline = 5;
+    period = 5;
 }
 
-task sensorTask {
-    priority = 3;
-    deadline = 200;
+task motor {
+    priority = 1;
+    duration = 4;
+    deadline = 7;
+    period = 7;
 }
 ```
 
-## What it checks
+SchedLang tries two methods. The first one is late, and the second is not:
 
-- The program follows the grammar. The first mistake is reported with its position.
-- No two tasks share a name
-- Every task has a priority and a deadline
-- Priorities are zero or more, and deadlines are above zero
+```
+Highest priority first
+  ...
+  sensor |##...##...##...##...##...##...##..|
+  motor  |..###..###..###..###..###..###..##|
+          0 to 34, each mark is 1
+  LATE: motor #1 was due at 7 and finished at 8
+  1 of 12 run(s) are late.
 
-The grammar is LL(1), so the parser never needs to look more than one token ahead. See [docs/LANGUAGE.md](docs/LANGUAGE.md) for the full grammar.
+Earliest deadline first
+  ...
+  sensor |##....##....##.##...##....##..##..|
+  motor  |..####..####..#..###..####..##..##|
+          0 to 34, each mark is 1
+  Every deadline is met.
+```
 
 ## Run it
 
-You need `make` and a C++ compiler.
+You need `make` and a C++17 compiler. The tests also need Python 3.
 
 ```bash
 make
-./build/slangparser examples/example.slang
+./build/schedlang examples/missed.slang
+make test
 ```
 
-## Next
+## How it works
 
-- Show the run order by priority and by earliest deadline
-- Warn about missed deadlines
-- Automatic tests
+| Step | Folder | What it does |
+| --- | --- | --- |
+| 1 | `lexer/` | Splits the text into tokens and remembers the line and column of each |
+| 2 | `parser/` | Checks the grammar, builds the syntax tree and checks the rules, such as no two tasks with the same name |
+| 3 | `scheduler/` | Follows the clock and decides who runs next |
+
+The grammar is LL(1), so the parser never needs to look more than one token ahead. [docs/LANGUAGE.md](docs/LANGUAGE.md) has the full grammar, the rules and the scheduling methods.
+
+## Tests
+
+`make test` checks each kind of error, examples worked out by hand, and 400 random programs against a second scheduler written in Python in a different way. The build and tests also run on Linux, macOS and Windows after every push.
+
+## Limits
+
+- It plans for one processor.
+- Switching between tasks is counted as free.
+- Tasks do not wait for each other or share anything.
+- It is for learning and planning on paper. It does not control real tasks.
 
 ## Licence
 

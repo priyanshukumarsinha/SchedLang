@@ -1,11 +1,12 @@
 #include"lexer.h"
-#include<iostream>
+#include<cctype>
+#include<stdexcept>
 
 Lexer::Lexer(const std::string& input){
     this->src = input;
     this->pos = 0;
     this->line = 1;
-    this->col = 0;
+    this->col = 1;
 }
 
 Token Lexer::peek(int lookAhead){
@@ -45,7 +46,7 @@ void Lexer::skipWhitespaceAndComments(){
         // get the current character, since ahead = 0
         
         // isspace() function to check whitespace
-        if(isspace(c)){
+        if(isspace((unsigned char)c)){
             // we need to move forward
             // but here its not as easy as a pos++
             // here we also need to move col and line
@@ -70,9 +71,8 @@ void Lexer::skipWhitespaceAndComments(){
 
 Token Lexer::lexIdentifierOrKeyword(){
     size_t startLine = line, startCol = col;
-    size_t start;
     std::string value;
-    while(isalnum(peekChar()) || peekChar() == '_'){
+    while(isalnum((unsigned char)peekChar()) || peekChar() == '_'){
         value += advance();
     }
 
@@ -92,6 +92,15 @@ Token Lexer::lexIdentifierOrKeyword(){
     else if(value == "priority"){
         tok.type = TokenType::KW_PRIORITY;
     }
+    else if(value == "duration"){
+        tok.type = TokenType::KW_DURATION;
+    }
+    else if(value == "period"){
+        tok.type = TokenType::KW_PERIOD;
+    }
+    else if(value == "start"){
+        tok.type = TokenType::KW_START;
+    }
     else{
         // it must be an identifier
         tok.type = TokenType::IDENT;
@@ -101,10 +110,12 @@ Token Lexer::lexIdentifierOrKeyword(){
 
 }
 
+static const int MAX_NUMBER = 1000000;
+
 Token Lexer::lexNumber(){
     size_t startline=line, startCol=col;
     std::string value;
-    while(isdigit(peekChar())){
+    while(isdigit((unsigned char)peekChar())){
         // we don't need to check for eof here
         // its already checked inside peekChar()
         value+=advance();
@@ -113,6 +124,10 @@ Token Lexer::lexNumber(){
     Token tok;
     tok.line = startline;
     tok.col = startCol;
+    // leaves room to add a start, a deadline and a duration without overflowing an int
+    if(value.size() > 9 || std::stoi(value) > MAX_NUMBER){
+        throw std::runtime_error("Number too large at line " + std::to_string(startline) + ":" + std::to_string(startCol) + ", the largest is " + std::to_string(MAX_NUMBER));
+    }
     tok.intVal = std::stoi(value);
     tok.lexeme = value;
     tok.type = TokenType::INT;
@@ -149,15 +164,18 @@ Token Lexer::nextToken(){
     // 2. if EOF return EOF_TOKEN
     if(pos>=src.size()){
         // this means we reached EOF
-        return Token({TokenType::EOF_TOKEN, "", 0, line, col});
+        Token eof;
+        eof.type = TokenType::EOF_TOKEN;
+        eof.line = line;
+        eof.col = col;
+        return eof;
     }
 
     char c = peekChar();
     // now it could either be an identifier or an iteger
     // based on start
-    if(isalpha(c)) return lexIdentifierOrKeyword();
-    // if(isdigit(c)) return lexNumber();
-    if(isdigit(c)) return lexNumber();
+    if(isalpha((unsigned char)c)) return lexIdentifierOrKeyword();
+    if(isdigit((unsigned char)c)) return lexNumber();
 
     // at last we check for symbols and errors (unwanted symbols)
     int startLine = line, startCol = col;
@@ -165,6 +183,8 @@ Token Lexer::nextToken(){
     tok.line = startLine;
     tok.col = startCol;
     tok.lexeme = advance();
+    // letters such as é take more than one byte, so keep the bytes together for the error message
+    while((peekChar() & 0xC0) == 0x80) tok.lexeme += src[pos++];
 
     switch (c) {
         case '=': tok.type = TokenType::EQ; break;
@@ -174,9 +194,4 @@ Token Lexer::nextToken(){
         default: tok.type = TokenType::UNKNOWN; break;
     }
     return tok;
-
-    pos++;
-    Token t1;
-    return t1;
-
 }

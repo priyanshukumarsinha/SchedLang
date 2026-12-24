@@ -18,15 +18,24 @@ void Parser::advance(){
     cur = lexer->peek(0);
 }
 
+// what the parser is looking at, for error messages
+std::string Parser::got(){
+    return cur.type == TokenType::EOF_TOKEN ? "the end of the file" : "'" + cur.lexeme + "'";
+}
+
+bool Parser::isProperty(TokenType t){
+    return t == TokenType::KW_PRIORITY || t == TokenType::KW_DEADLINE || t == TokenType::KW_DURATION
+        || t == TokenType::KW_PERIOD || t == TokenType::KW_START;
+}
+
 // except checks if the current token is the expected token
 void Parser::expect(TokenType t, const std::string &msg){
     if(cur.type != t){
-        throw std::runtime_error("Syntax error at line " + std::to_string(cur.line) + ":" + std::to_string(cur.col) + ", " + msg + ", got '" + cur.lexeme + "'");
+        throw std::runtime_error("Syntax error at line " + std::to_string(cur.line) + ":" + std::to_string(cur.col) + ", " + msg + ", got " + got());
     }
 }
 
 void Parser::parseTaskDecl(ProgramNode &prog){
-    int startLine = cur.line, startCol = cur.col;
     // currently cur == KW_TASK
     expect(TokenType::KW_TASK, "expected 'task'");
     advance();
@@ -69,7 +78,7 @@ void Parser::parseTaskBody(TaskNode &task){
     // the task body consists of various properties
     // so we need to parse properties here
     while(true){
-        if(cur.type == TokenType::KW_DEADLINE || cur.type==TokenType::KW_PRIORITY){
+        if(isProperty(cur.type)){
             parseProperty(task);
             continue;
         }
@@ -82,7 +91,7 @@ void Parser::parseTaskBody(TaskNode &task){
             // unexpected token
             throw std::runtime_error("Unexpected token in task body at line " 
             + std::to_string(cur.line) + ":" + std::to_string(cur.col)
-            + " ('" + cur.lexeme + "'). Expected 'priority', 'deadline', or '}'.");
+            + ", got " + got() + ". Expected a property such as 'priority', or '}'.");
         }
     }
 
@@ -92,13 +101,8 @@ void Parser::parseTaskBody(TaskNode &task){
 void Parser::parseProperty(TaskNode &task){
     Property p;
 
-    if(cur.type == TokenType::KW_PRIORITY){
-        p.key = "priority";
-    }
-    else{
-        // cur.type == TokenType::KW_DEADLINE
-        p.key = "deadline";
-    }
+    // the keyword is also the name of the property
+    p.key = cur.lexeme;
     p.line = cur.line;
     p.col = cur.col;
 
@@ -165,11 +169,24 @@ void Parser::runSemanticChecks(ProgramNode &prog){
             else if (p.key == "deadline" && (p.value <= 0)) {
                 throw std::runtime_error("Invalid deadline value for task '" + t.name + "' at line " + std::to_string(p.line) + ": must be > 0");
             }
+            else if ((p.key == "duration" || p.key == "period") && p.value <= 0) {
+                throw std::runtime_error("Invalid " + p.key + " value for task '" + t.name + "' at line " + std::to_string(p.line) + ": must be > 0");
+            }
+
+            if(p.key == "priority") t.priority = p.value;
+            else if(p.key == "deadline") t.deadline = p.value;
+            else if(p.key == "duration") t.duration = p.value;
+            else if(p.key == "period") t.period = p.value;
+            else if(p.key == "start") t.start = p.value;
         }
         
         if (!hasPr) throw std::runtime_error("Task '" + t.name + "' missing 'priority' property at line " + std::to_string(t.line));
         if (!hasDl) throw std::runtime_error("Task '" + t.name + "' missing 'deadline' property at line " + std::to_string(t.line));
 
+        // a run must be due before the next one is ready, or two runs of one task would overlap
+        if(t.period > 0 && t.deadline > t.period){
+            throw std::runtime_error("Task '" + t.name + "' at line " + std::to_string(t.line) + " has a deadline (" + std::to_string(t.deadline) + ") longer than its period (" + std::to_string(t.period) + ")");
+        }
     }
 }
 
@@ -191,7 +208,7 @@ ProgramNode Parser::parseProgram(){
     // if task keyword not present at start
     // then it must be EOF else error
     if(cur.type != TokenType::EOF_TOKEN){
-        throw std::runtime_error("Unexpected token at end of program: '" + cur.lexeme + "'");
+        throw std::runtime_error("Syntax error at line " + std::to_string(cur.line) + ":" + std::to_string(cur.col) + ", expected 'task', got " + got());
     }
 
     // now lets check as per our rules

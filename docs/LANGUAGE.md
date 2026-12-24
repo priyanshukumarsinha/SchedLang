@@ -15,7 +15,11 @@ SchedLang describes configurations of periodic or aperiodic tasks in real-time s
 * **Task name** (identifier)
 * **Priority level**
 * **Deadline**
-* Optionally, other parameters like execution time or period in extended versions
+* **Duration** (optional): how long one run takes. Every task needs one before a timeline can be shown.
+* **Period** (optional): how often the task repeats. Without it, the task runs once.
+* **Start** (optional): when the task is first ready. It is 0 if missing.
+
+All times use the same unit, which you choose, for example milliseconds. A higher priority number runs first. A deadline is counted from the moment the task is ready.
 
 ---
 
@@ -29,6 +33,9 @@ A SchedLang program consists of one or more **task declarations**, each defining
 task <identifier> {
     priority = <integer>;
     deadline = <integer>;
+    duration = <integer>;   # optional
+    period = <integer>;     # optional
+    start = <integer>;      # optional
 }
 ```
 
@@ -45,6 +52,9 @@ The lexer breaks source code into these categories:
 | `KW_TASK`     | `task`        | Task declaration keyword |
 | `KW_PRIORITY` | `priority`    | Task priority keyword    |
 | `KW_DEADLINE` | `deadline`    | Task deadline keyword    |
+| `KW_DURATION` | `duration`    | Task duration keyword    |
+| `KW_PERIOD`   | `period`      | Task period keyword      |
+| `KW_START`    | `start`       | Task start keyword       |
 | `IDENT`       | `controlLoop` | Task name (user-defined) |
 | `INT`         | `5`, `100`    | Integer literals         |
 | `EQ`          | `=`           | Assignment operator      |
@@ -57,9 +67,10 @@ The lexer breaks source code into these categories:
 
 ### **Lexical Rules**
 
-1. **Keywords** (`task`, `priority`, `deadline`) are matched exactly.
-2. **Identifiers** start with a letter and may contain letters or digits.
-3. **Integers** are sequences of digits (`[0-9]+`).
+1. **Keywords** (`task`, `priority`, `deadline`, `duration`, `period`, `start`) are matched exactly, and cannot be used as task names.
+2. **Identifiers** start with a letter and may contain letters, digits or `_`.
+3. **Integers** are sequences of digits (`[0-9]+`), up to 1000000.
+   A `#` starts a comment, which lasts to the end of the line.
 4. **Whitespace** is ignored.
 5. **Symbols** (`=`, `;`, `{`, `}`) are treated as individual tokens.
 
@@ -103,9 +114,9 @@ SchedLang’s grammar defines valid program structure:
 ```
 Program        ::= { TaskDecl }
 TaskDecl       ::= "task" IDENT "{" TaskBody "}"
-TaskBody       ::= { (PriorityDecl | DeadlineDecl) }
-PriorityDecl   ::= "priority" "=" INT ";"
-DeadlineDecl   ::= "deadline" "=" INT ";"
+TaskBody       ::= { Property }
+Property       ::= PropertyName "=" INT ";"
+PropertyName   ::= "priority" | "deadline" | "duration" | "period" | "start"
 ```
 
 **Characteristics:**
@@ -123,7 +134,7 @@ Each grammar non-terminal maps to a dedicated C++ function:
 * `parseProgram()` → parses the full program
 * `parseTaskDecl()` → parses a single task
 * `parseTaskBody()` → parses task properties
-* `parseProperty()` → handles priority/deadline parsing
+* `parseProperty()` → parses one property
 * `runSemanticChecks()` → validates task names, required properties, and value ranges
 
 **Error Handling:**
@@ -131,94 +142,31 @@ Each grammar non-terminal maps to a dedicated C++ function:
 * If an unexpected token occurs, the parser throws a descriptive syntax error:
 
 ```
-Syntax Error: Expected ';' but found 'deadline'
+ERROR: Syntax error at line 3:5, expected ';' after property, got 'deadline'
 ```
 
 * Semantic errors are also reported with line numbers:
 
 ```
-Semantic Error: Duplicate task name 'controlLoop' at line 1
-Semantic Error: Invalid priority value for task 'sensorTask' at line 2: must be >= 0
+ERROR: Duplicate task name: 'controlLoop' at line 6
+ERROR: Task 'sensorTask' missing 'deadline' property at line 1
+ERROR: Task 'motor' at line 1 has a deadline (10) longer than its period (5)
 ```
 
 ---
 
 
-## **How to Build & Run**
+## **Scheduling**
 
-### **Using Make**
+The program follows the clock and works out who has the processor, in two ways:
 
-```bash
-make
-```
+| Method | Next to run |
+| --- | --- |
+| Highest priority first | The ready task with the highest priority number |
+| Earliest deadline first | The ready task whose deadline comes soonest |
 
-Generates executable:
+A running task is paused as soon as a more urgent one is ready. Ties go to the earlier deadline, then the higher priority, then the task written first in the file. A late task keeps running until it finishes.
 
-```
-schedlang
-```
+Repeating tasks fall into a pattern that starts again after the least common multiple of their periods, so it is enough to follow one pattern. If tasks start at different times, two more patterns are followed to let things settle. Patterns longer than 100,000 are cut, and the output says so.
 
-### **Manual Compilation**
-
-```bash
-g++ -std=c++17 -Iinclude src/*.cpp -o schedlang
-```
-
-### **Run Example**
-
-```bash
-./schedlang examples/example.slang
-```
-
----
-
-## **Example Execution**
-
-### Input (`example.slang`)
-
-```schedlang
-task controlLoop {
-    priority = 5;
-    deadline = 100;
-}
-
-task sensorTask {
-    priority = 3;
-    deadline = 200;
-}
-```
-
-### Output
-
-```
-Parsed task: controlLoop
-  priority = 5
-  deadline = 100
-Parsed task: sensorTask
-  priority = 3
-  deadline = 200
-Parsing completed successfully!
-```
-
-**Error Example**
-
-```
-Syntax Error: Unexpected token 'prio' at line 2:5. Expected 'priority', 'deadline', or '}'.
-```
-
----
-
-## **Design Features**
-
-* **Readable structure:** Grammar maps directly to parser functions
-* **Extendable:** Easily add new keywords (`period`, `wcet`)
-* **Low latency:** One-pass deterministic parsing for embedded systems
-* **Modular:** Lexer, parser, and semantic checker are separate components
-
----
-
-## **Conclusion**
-
-The **SchedLang lexer and recursive descent parser** provide a solid foundation for defining and validating real-time scheduling tasks. The system ensures deterministic parsing, early error detection, and a modular structure suitable for expansion into a full scheduling compiler or simulator.
-
-
+`scheduler/scheduler.cpp` jumps from one event to the next instead of counting every tick. The tests compare it with a second scheduler that does count every tick.

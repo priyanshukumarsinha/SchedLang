@@ -8,7 +8,7 @@ enum class TokenType{
     UNKNOWN,
     
     // Keywords
-    KW_TASK, KW_PRIORITY, KW_DEADLINE,
+    KW_TASK, KW_PRIORITY, KW_DEADLINE, KW_DURATION, KW_PERIOD, KW_START,
 
     // Identifier
     IDENT,
@@ -27,7 +27,7 @@ enum class TokenType{
 struct Token{
     TokenType type;
     std::string lexeme;
-    int intVal; // valid if type == INT    
+    int intVal = 0; // valid if type == INT    
     int line;
     int col;
 };

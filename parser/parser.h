@@ -15,6 +15,8 @@ private:
     void advance();
     void parseTaskBody(TaskNode &task);
     void parseProperty(TaskNode &task);
+    bool isProperty(TokenType t);
+    std::string got();
 public: 
     Parser(Lexer &lexer);
     ProgramNode parseProgram();

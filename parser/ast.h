@@ -18,6 +18,9 @@ struct TaskNode{
     // task <identifier> {
     //     priority = <integer>;
     //     deadline = <integer>;
+    //     duration = <integer>;  (optional, needed for a timeline)
+    //     period = <integer>;    (optional, how often it repeats)
+    //     start = <integer>;     (optional, 0 if missing)
     // }
     std::string name; //identifier
     std::vector<Property> props;
@@ -25,6 +28,12 @@ struct TaskNode{
     int line;
     int col;
 
+    // the same values, filled in after the checks. 0 means not given
+    int priority = 0;
+    int deadline = 0;
+    int duration = 0;
+    int period = 0;
+    int start = 0;
 };
 
 // top level AST, a list of tasks
