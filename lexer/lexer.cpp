@@ -12,11 +12,12 @@ Lexer::Lexer(const std::string& input){
 Token Lexer::peek(int lookAhead){
     // Keep generating tokens until we have enough, or we hit EOF
     while((int)buffer.size() <= lookAhead){
-        Token t = nextToken();
-        buffer.push_back(t);
-        if(t.type == TokenType::EOF_TOKEN) break;
+        // nextToken() would hand back the token that is already waiting in the buffer
+        buffer.push_back(readToken());
+        if(buffer.back().type == TokenType::EOF_TOKEN) break;
     }
-    return buffer[lookAhead];
+    // past the end of the file there is only EOF
+    return lookAhead < (int)buffer.size() ? buffer[lookAhead] : buffer.back();
 }
 
 char Lexer::peekChar(int ahead=0){
@@ -153,9 +154,11 @@ Token Lexer::nextToken(){
         buffer.erase(buffer.begin());
         return t;
     }
+    return readToken();
+}
 
-
-
+// Always reads from the text, never from the buffer
+Token Lexer::readToken(){
     // now if we don't have already processed tokens
     // Lets process them then
 

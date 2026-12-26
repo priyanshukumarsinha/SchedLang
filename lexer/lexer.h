@@ -16,6 +16,7 @@ private:
     char advance();
     Token lexIdentifierOrKeyword();
     Token lexNumber();
+    Token readToken();
 
 public:
     Lexer(const std::string& input);
