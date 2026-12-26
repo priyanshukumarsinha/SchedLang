@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "dnf install -y glibc-static libstdc++-static",
+  "buildCommand": "sh build.sh",
+  "outputDirectory": "public",
+  "regions": ["bom1"],
+  "functions": {
+    "api/schedlang.js": { "includeFiles": "schedlang", "maxDuration": 10 }
+  }
+}

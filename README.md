@@ -76,6 +76,18 @@ sh SchedLang/server/deploy.sh
 
 A program can have 20,000 bytes and run for 3 seconds. Nothing is saved.
 
+## The website
+
+`website/` is SchedLang's own site: an editor, animations and documentation. The editor sends a program to `website/api/schedlang.js`, which runs the C++ program and sends back what it printed.
+
+Vercel builds the site from this repository after every merge, and compiles SchedLang from the same code. So the site never runs an old version. To build and test it yourself, with Linux, g++, make and Node:
+
+```bash
+cd website
+npm run build
+npm test
+```
+
 ## How it works
 
 | Step | Folder | What it does |
