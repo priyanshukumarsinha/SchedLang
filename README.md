@@ -55,6 +55,27 @@ make
 make test
 ```
 
+Or with Docker, without a compiler. The first run shows the example above, and the second runs your own file:
+
+```bash
+docker build -t schedlang .
+docker run --rm schedlang
+docker run --rm -v "$PWD:/work:ro" schedlang my-tasks.slang
+```
+
+## Run it on a server
+
+`server/` holds a small web server that runs this same C++ program. Send it a program, and it sends back what SchedLang printed. The editor on SchedLang's website uses it.
+
+To put it on Google Cloud Run, open [Cloud Shell](https://shell.cloud.google.com), choose a project with billing, and run:
+
+```bash
+git clone https://github.com/priyanshukumarsinha/SchedLang.git
+sh SchedLang/server/deploy.sh
+```
+
+A program can have 20,000 bytes and run for 3 seconds. Nothing is saved.
+
 ## How it works
 
 | Step | Folder | What it does |
