@@ -48,6 +48,18 @@ jobs:
           docker run --rm -v "$PWD/mine:/work:ro" schedlang hello.slang | tee mine.txt
           grep "0-2  hello" mine.txt
           docker image ls schedlang
+      - name: The web server answers, explains a mistake and refuses a huge program
+        run: |
+          docker build -t schedlang-server --build-arg VERSION="$GITHUB_SHA" server
+          docker run -d --name server -e PORT=9000 -p 9000:9000 schedlang-server
+          sleep 2
+          curl -fsS localhost:9000 | grep "SchedLang is running"
+          curl -fsS --data-binary @examples/missed.slang localhost:9000 > answer.txt
+          diff answer.txt example.txt
+          curl -fsS --data-binary "task a { priority = 1 }" localhost:9000 | grep "ERROR: Syntax error at line 1"
+          head -c 30000 /dev/zero | tr '\0' '#' > huge.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @huge.txt localhost:9000)" = 413
+          time docker stop server
 
   # Pushing a tag such as v1.0 puts the three programs on the Releases page
   release:
