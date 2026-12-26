@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SchedLang</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A small language for real-time tasks. Write down each task's priority, deadline and duration, and see when each one runs and which deadlines are missed.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav aria-label="Main"><div class="in"><a class="brand" href="#top">SchedLang</a>
+<button id="menu" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M3 6H21"/><path class="m" d="M3 12H21"/><path class="b" d="M3 18H21"/></svg></button>
+<div id="links"><a href="#try">Try it</a><a href="#how">How it works</a><a href="#uses">Use cases</a><a href="#docs">Docs</a><a href="https://github.com/priyanshukumarsinha/SchedLang">GitHub</a></div></div></nav>
+<main id="home" data-title="SchedLang"><header class="band hero" id="top"><div class="in">
+<h1>Find out which task will be late</h1>
+<p>SchedLang is a small language for real-time tasks. Write down each task's priority, deadline and duration, and it shows when each one runs and whether any deadline is missed.</p>
+<div class="bar"><a class="btn main" href="#try">Write and run a program</a><a class="btn" href="#docs">Read the docs</a></div>
+</div></header>
+<section class="band white"><div class="in"><h2>Same two tasks, two answers</h2>
+<p>Both tasks share one processor. The only difference below is who goes first. This is the start of each timeline, from 0 to 15.</p><div class="duo" id="duo"></div></div></section>
+<section class="band"><div class="in"><ul class="pages"><li><a href="#try"><b>Write and run a program</b><span>Change the tasks, press Run and see the timelines.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#how"><b>How it works</b><span>Pictures and animations, from letters to a timeline.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#uses"><b>Use cases</b><span>A drone, a smartwatch, a cheaper chip and homework.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#docs"><b>Docs</b><span>Install it, learn the language, and read how it decides.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li></ul></div></section>
+</main>
+
+
+<main data-title="Write and run a program | SchedLang" hidden><section class="band deep" id="try"><div class="in">
+<h1>Write and run a program</h1>
+<p>Change a number and press Run. A server runs your program with the real C++ version of SchedLang, and this page draws the answer. Nothing is saved.</p>
+<div class="bar" style="margin-top:44px"><label for="example">Example</label><select id="example"></select><button id="reset">Reset</button></div>
+<div class="lab"><div><div class="edit"><ol id="lines" aria-hidden="true"></ol><textarea id="code" aria-label="SchedLang program" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
+<div class="bar" style="margin-top:24px"><button id="run" class="run">Run</button><span id="note" class="small" role="status"></span></div></div>
+<div class="out" id="out" aria-live="polite"></div></div>
+<div class="onward"><a class="btn" href="#how">Next: how it works</a></div></div></section></main>
+
+<main data-title="How it works | SchedLang" hidden><section class="band white" id="how"><div class="in">
+<h1>How it works</h1>
+<p>Four steps, from a text file to a timeline. Each one hands something simpler to the next.</p>
+
+<div class="flow">
+<figure><div><h3>Text</h3><p>What you write. To the program, it is only a row of letters.</p></div><div class="pic mono code">task motor {<br>&nbsp;&nbsp;priority = 1;<br>&nbsp;&nbsp;deadline = 7;<br>}</div></figure>
+<figure><div><h3>Tokens</h3><p>The lexer groups letters into words, numbers and symbols.</p></div><div class="pic"><div class="queue"><span class="chip">task</span><span class="chip">motor</span><span class="chip">{</span><span class="chip">priority</span><span class="chip">=</span><span class="chip">1</span></div></div></figure>
+<figure><div><h3>Tree</h3><p>The parser checks the order of the words and files them under each task.</p></div><div class="pic"><svg viewBox="0 0 200 118" aria-hidden="true"><path d="M100 24 L45 80 M100 24 L155 80" stroke="var(--ink)" stroke-width="2"/><rect x="62" y="6" width="76" height="32" rx="5" fill="var(--block)"/><text class="m" x="100" y="27" text-anchor="middle" style="fill:var(--on)">motor</text><rect x="2" y="74" width="92" height="32" rx="5" fill="var(--panel)"/><text class="m" x="48" y="95" text-anchor="middle">priority 1</text><rect x="106" y="74" width="92" height="32" rx="5" fill="var(--panel)"/><text class="m" x="152" y="95" text-anchor="middle">deadline 7</text></svg></div></figure>
+<figure><div><h3>Timeline</h3><p>The scheduler follows the clock and writes down who had the processor.</p></div><div class="pic" id="mini" style="--names:0px;--h:24px"></div></figure>
+</div>
+
+<div class="step"><div><h3>The lexer turns letters into tokens</h3>
+<p>It reads one letter at a time. A letter starts a word, a digit starts a number, and <code style="white-space:nowrap">= ; { }</code> stand alone. Spaces and comments are skipped.</p>
+</div>
+<figure id="lexer"><div class="tape" id="tape"></div><p class="say" id="lexsay"></p><div class="chips" id="lexchips"></div></figure></div>
+
+<div class="step"><div><h3>The parser builds the tree</h3>
+<p>There is one function for each grammar rule. Each one says which token it expects. If another turns up, it stops and tells you the line.</p></div>
+<figure id="parser"><div class="queue" id="ptokens"></div><div class="stack" id="pstack"></div>
+<svg viewBox="0 0 400 176" id="ptree" role="img" aria-label="The syntax tree so far" style="margin-top:36px"></svg><p class="say" id="psay"></p></figure></div>
+
+<div class="step"><div><h3>The scheduler follows the clock</h3>
+<p>The clock does not tick. It <b>jumps</b>, because the answer to "who runs?" can only change when a run finishes or a new one is ready.</p>
+<p>Switch the method and watch time 5. With highest priority first, <code>sensor</code> interrupts <code>motor</code>, and <code>motor</code> finishes late.</p></div>
+<figure id="sched"><div class="bar" style="margin-bottom:36px"><button id="byP" aria-pressed="true">Highest priority</button><button id="byD" aria-pressed="false">Earliest deadline</button></div>
+<div id="schart" style="--names:66px;--h:46px"></div><div class="wait" id="swait"></div><p class="say" id="ssay" style="min-height:76px;margin-top:8px"></p></figure></div>
+
+<div class="onward"><a class="btn" href="#uses">Next: use cases</a></div></div></section></main>
+<main data-title="Use cases | SchedLang" hidden><section class="band" id="uses"><div class="in"><h1>Where it helps</h1>
+<p>Four small proofs. Each timeline is the real output of the program above it, and the scene shows what it would mean. The task numbers are made-up examples, not measurements from a device.</p>
+<div id="cases"></div><div class="onward"><a class="btn" href="#docs">Next: the docs</a></div></div></section></main>
+<main data-title="Docs | SchedLang" hidden><header class="band" id="docs" style="padding-bottom:0"><div class="in"><h1>Documentation</h1><p>How to install SchedLang, write a program, and read the answer.</p>
+<p class="toc"><a href="#install">Install</a><a href="#docker">Docker</a><a href="#licence">Licence</a><a href="#language">The language</a><a href="#detail">How it decides</a><a href="#tests">Tests</a><a href="#limits">Limits</a></p></div></header>
+<section class="band" id="install"><div class="in">
+<h2>Run it on your computer</h2>
+<div class="two"><div><p style="margin-top:0">You need <code>git</code>, <code>make</code> and a C++17 compiler. The tests also need Python 3.</p>
+<div class="codebox"><pre id="cmds">git clone https://github.com/priyanshukumarsinha/SchedLang.git
+cd SchedLang
+make
+./build/schedlang examples/missed.slang
+make test</pre></div><div class="bar" style="margin-top:24px"><button data-copy="cmds">Copy the commands</button><span class="small" role="status"></span></div></div>
+<div><h3>What is in the repository</h3><table style="margin-top:22px"><tbody>
+<tr><th><code>lexer/</code></th><td>Letters to tokens, with line and column</td></tr><tr><th><code>parser/</code></th><td>Grammar, syntax tree and rule checks</td></tr><tr><th><code>scheduler/</code></th><td>The clock, the two methods and the late runs</td></tr><tr><th><code>examples/</code></th><td>Three programs to start from</td></tr><tr><th><code>tests/</code></th><td>Every check on this page</td></tr><tr><th><code>Dockerfile</code></th><td>Builds a small image that runs SchedLang</td></tr></tbody></table></div></div>
+<div class="two" style="margin-top:clamp(96px,11vw,150px)"><div id="docker"><h3>Or use Docker</h3><p>No compiler needed. The first run shows an example. The second one runs your own file from the folder you are in.</p>
+<div class="codebox"><pre id="dcmds">git clone https://github.com/priyanshukumarsinha/SchedLang.git
+cd SchedLang
+docker build -t schedlang .
+docker run --rm schedlang
+docker run --rm -v "$PWD:/work:ro" schedlang my-tasks.slang</pre></div><div class="bar" style="margin-top:24px"><button data-copy="dcmds">Copy the commands</button><a class="btn" href="https://github.com/priyanshukumarsinha/SchedLang/blob/main/Dockerfile">See the Dockerfile</a><span class="small" role="status"></span></div></div>
+<div id="licence"><h3>Licence</h3><p>SchedLang is open source under the <a href="https://github.com/priyanshukumarsinha/SchedLang/blob/main/LICENSE">MIT licence</a>, copyright 2025 Priyanshu Kumar Sinha.</p><p>You may use, copy, change and share it, also in paid work, as long as you keep the copyright and licence text with it. It comes without any warranty.</p>
+<p class="small mute">The fonts on this site are Space Grotesk, Inter and JetBrains Mono, all under the SIL Open Font License.</p></div></div>
+</div></section>
+<section class="band white" id="language"><div class="in">
+<h2>The language</h2>
+<p>A program is a list of tasks. Each one has a name and a few properties, in any order. A <code>#</code> starts a comment.</p>
+<div class="two"><div><h3>Properties</h3><table style="margin-top:22px"><thead><tr><th>Name</th><th>Meaning</th><th>Allowed</th></tr></thead><tbody>
+<tr><th><code>priority</code></th><td>A higher number is more important</td><td>0 or more, required</td></tr>
+<tr><th><code>deadline</code></th><td>Time allowed, from when it is ready</td><td>1 or more, required</td></tr>
+<tr><th><code>duration</code></th><td>How long one run takes</td><td>1 or more, needed for a timeline</td></tr>
+<tr><th><code>period</code></th><td>How often it repeats. Without it, the task runs once</td><td>1 or more, not below the deadline</td></tr>
+<tr><th><code>start</code></th><td>When it is first ready</td><td>0 or more, 0 if missing</td></tr></tbody></table>
+<p class="small mute">Numbers go up to 1,000,000. Names start with a letter, then letters, digits or <code>_</code>. The words <code>task</code>, <code>priority</code>, <code>deadline</code>, <code>duration</code>, <code>period</code> and <code>start</code> cannot be names.</p></div>
+<div><h3>The full grammar</h3><div class="codebox"><pre>Program      ::= { TaskDecl }
+TaskDecl     ::= "task" IDENT "{" TaskBody "}"
+TaskBody     ::= { Property }
+Property     ::= PropertyName "=" INT ";"
+PropertyName ::= "priority" | "deadline"
+               | "duration" | "period" | "start"</pre></div>
+<h3 style="margin-top:80px">Errors that name the place</h3><ul class="errs">
+<li>A missing semicolon<code class="hot">Syntax error at line 3:5, expected ';' after property, got 'deadline'</code></li>
+<li>Two tasks with one name<code class="hot">Duplicate task name: 'controlLoop' at line 6</code></li>
+<li>A property it does not know<code class="hot">Unexpected token in task body at line 2:3, got 'speed'. Expected a property such as 'priority', or '}'.</code></li></ul></div></div>
+</div></section>
+<section class="band" id="detail"><div class="in"><h2>How it decides, in detail</h2><div class="step"><div><h3>What the numbers mean on the clock</h3>
+<p>All times use one unit, and you choose it: milliseconds, seconds or anything else.</p>
+<p>A deadline is counted from the moment the task is ready, not from zero. This task is ready at 2 and gets 6 units, so it is due at 8. The next run is ready at 10.</p></div>
+<figure style="background:var(--panel)"><svg viewBox="0 0 400 236" role="img" aria-label="A task that starts at 2, runs for 3, is due 6 after it is ready, and repeats every 8.">
+<rect x="20" y="96" width="360" height="44" fill="var(--bg)"/><rect x="60" y="96" width="60" height="44" fill="var(--block)"/><rect x="220" y="96" width="60" height="44" fill="var(--block)"/>
+<g stroke="var(--ink)" stroke-width="2" fill="none"><path d="M20 76 H60 M20 70 V82 M60 70 V82"/><path d="M60 38 H120 M60 32 V44 M120 32 V44"/><path d="M60 196 H220 M60 190 V202 M220 190 V202"/></g>
+<path d="M60 160 H180 M60 154 V166" stroke="var(--hot)" stroke-width="2.5"/><path d="M180 88 V172" stroke="var(--hot)" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="20" y="62">start = 2</text><text x="60" y="24">duration = 3</text><text x="190" y="165">deadline = 6</text><text x="60" y="222">period = 8</text>
+<g class="l" text-anchor="middle"><text class="l" x="90" y="123" style="fill:var(--on)">run 1</text><text class="l" x="250" y="123" style="fill:var(--on)">run 2</text></g><text class="l" x="186" y="86">due at 8</text><text class="l" x="228" y="190">next run at 10</text></svg></figure></div>
+
+<div class="step"><div><h3>Two methods, side by side</h3>
+<p>SchedLang never mixes them. Each method gets its own full run, like checking two routes on a map before you drive.</p></div>
+<div class="scroll"><table><thead><tr><th></th><th>Highest priority first</th><th>Earliest deadline first</th></tr></thead><tbody>
+<tr><th>Who runs next</th><td>The highest priority number</td><td>The deadline that comes soonest</td></tr>
+<tr><th>In a tie</th><td>Earlier deadline, then the task written first</td><td>Higher priority, then the task written first</td></tr>
+<tr><th>Good to know</th><td>Easy to predict: the top task always gets its turn</td><td>If tasks start together, are due when they repeat, and need no more than 100%, none is late</td></tr></tbody></table></div></div>
+<div class="step"><div><h3>When can it stop?</h3>
+<p>Repeating tasks could go on for ever. But they fall into a pattern that starts again after the least common multiple of their periods, so one pattern is enough.</p>
+<p>If tasks start at different times, it waits for the last one to join and follows two more patterns, so that things settle. Patterns longer than 100,000 are cut, and the output says so.</p></div>
+<figure style="background:var(--panel)"><div id="pattern" style="--names:30px;--h:46px"></div><figcaption><code>x</code> repeats every 2 and <code>y</code> every 3. They are ready together again at 6, so everything after that is the same picture again.</figcaption></figure></div>
+
+<div class="step"><div><h3>Look first, then take</h3>
+<p>The parser often needs to know what is coming without using it up. So the lexer keeps a small waiting line. <code>peek</code> looks at the front of the line, and <code>nextToken</code> takes it.</p>
+<p>One token of looking ahead is always enough here. That is what makes the grammar <b>LL(1)</b>: read left to right, expand the leftmost part first, look one token ahead.</p></div>
+<figure style="background:var(--panel)"><div class="line2">
+<div><code>peek(0)</code><div class="queue"><span class="chip next">task</span><span class="chip done">motor</span><span class="chip done">{</span></div></div>
+<div><code>nextToken()</code><div class="queue"><span class="chip next">task</span><span class="chip done">motor</span><span class="chip done">{</span></div></div>
+<div><code>peek(0)</code><div class="queue"><span class="chip next">motor</span><span class="chip done">{</span><span class="chip done">priority</span></div></div></div>
+<figcaption>The first two calls give the same token. Looking changes nothing, so <code>motor</code> only comes to the front once <code>task</code> has been taken.</figcaption></figure></div>
+
+<div class="step"><div><h3>Right order, wrong meaning</h3>
+<p>A file can follow the grammar and still make no sense. The rule checks catch that before anything is scheduled.</p>
+<p>A deadline longer than the period is refused, because the next run would be ready while the last one could still be going.</p></div>
+<figure style="background:var(--panel)"><div class="three">
+<div><pre>task motor {
+  priority = 1;
+}</pre><p class="small" style="margin:0"><b>No deadline.</b> Nobody can say whether it is late.</p></div>
+<div><pre>task <mark>motor</mark> { … }
+task <mark>motor</mark> { … }</pre><p class="small" style="margin:0"><b>Same name twice.</b> The timeline could not tell them apart.</p></div>
+<div><pre>task motor {
+  …
+  deadline = <mark>10</mark>;
+  period = <mark>5</mark>;
+}</pre><p class="small" style="margin:0"><b>Due after the next run starts.</b> Two runs would overlap.</p></div>
+</div></figure></div>
+
+</div></section>
+<section class="band deep" id="tests"><div class="in">
+<h2>Checked against a second scheduler</h2>
+<p>The real scheduler jumps from event to event. The tests have another one, written in Python in a slower and simpler way: it decides again at every tick of the clock. Both must give the same timeline.</p>
+<p>The editor on this site uses this same C++ program. It runs on a server, and the page only draws what it printed.</p>
+<div class="figs"><div><b>400</b><p>random programs, compared with the second scheduler</p></div><div><b>300</b><p>scrambled files, to make sure broken input never crashes it</p></div><div><b>17</b><p>kinds of mistakes, each with the right message</p></div><div><b>3</b><p>systems, Linux, macOS and Windows, built and tested after every push</p></div></div>
+</div></section>
+<section class="band" id="limits"><div class="in two" style="margin-top:0"><div><h2>What it does not do</h2>
+<table style="margin-top:14px"><tbody><tr><td>It plans for one processor.</td></tr><tr><td>Switching between tasks is counted as free.</td></tr><tr><td>Tasks do not wait for each other or share anything.</td></tr><tr><td>It is for learning and planning on paper. It does not control real tasks.</td></tr></tbody></table></div>
+<div><h2>Why a language?</h2><p>A JSON file could hold the same numbers. SchedLang is a language because it is a project for learning how compilers work, written from scratch without a parser generator.</p><p>It is in C++ to build every part by hand, with full control over memory. Speed was not the reason: a program this small finishes in a blink in any language.</p><p>There is one practical gain over JSON: when something is wrong, it tells you the line.</p></div></div></section>
+</main>
+<footer class="band deep" style="padding-block:clamp(56px,6vw,84px)"><div class="in bar" style="justify-content:space-between;gap:18px 40px"><div><b style="font:700 22px 'Space Grotesk',sans-serif">SchedLang</b><br><span class="mute small">Lexer, parser and scheduler: a project by Priyanshu Kumar Sinha.<br>Website front end: made with Claude. <a href="#licence">MIT licence</a>.</span></div>
+<div class="bar" style="gap:6px 24px"><a href="https://github.com/priyanshukumarsinha/SchedLang">Source code</a><a href="https://github.com/priyanshukumarsinha/SchedLang/blob/main/docs/LANGUAGE.md">Language guide</a><a href="https://priyanshukumarsinha.vercel.app">Portfolio</a><a href="https://www.linkedin.com/in/priyanshukumarsinha">LinkedIn</a></div></div></footer>
+<script src="reader.js"></script>
+<script src="programs.js"></script>
+<script src="output.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

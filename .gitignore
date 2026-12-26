@@ -42,3 +42,8 @@
 
 build/
 .vscode/
+
+# Made by website/build.sh
+/website/schedlang
+/website/public/output.js
+.vercel/

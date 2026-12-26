@@ -61,10 +61,27 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' --data-binary @huge.txt localhost:9000)" = 413
           time docker stop server
 
+  # The same Linux that Vercel builds the website on, with the same install command
+  website:
+    runs-on: ubuntu-latest
+    container: amazonlinux:2023
+    steps:
+      - run: dnf install -y git tar gzip make gcc-c++
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build and test the website
+        working-directory: website
+        run: |
+          sh -c "$(node -p 'require("./vercel.json").installCommand')"
+          npm run build
+          npm test
+
   # Pushing a tag such as v1.0 puts the three programs on the Releases page
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, docker]
+    needs: [build, docker, website]
     runs-on: ubuntu-latest
     permissions:
       contents: write

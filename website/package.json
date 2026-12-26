@@ -1,0 +1,10 @@
+{
+  "name": "schedlang-website",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node --test"
+  }
+}
