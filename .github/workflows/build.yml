@@ -34,10 +34,25 @@ jobs:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t schedlang .
+      - name: It runs the example, and a file from a folder
+        run: |
+          docker run --rm schedlang | tee example.txt
+          grep "motor #1 was due at 7 and finished at 8" example.txt
+          mkdir mine
+          echo "task hello { priority = 1; deadline = 5; duration = 2; }" > mine/hello.slang
+          docker run --rm -v "$PWD/mine:/work:ro" schedlang hello.slang | tee mine.txt
+          grep "0-2  hello" mine.txt
+          docker image ls schedlang
+
   # Pushing a tag such as v1.0 puts the three programs on the Releases page
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write

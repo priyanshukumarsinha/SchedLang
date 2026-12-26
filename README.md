@@ -55,6 +55,14 @@ make
 make test
 ```
 
+Or with Docker, without a compiler. The first run shows the example above, and the second runs your own file:
+
+```bash
+docker build -t schedlang .
+docker run --rm schedlang
+docker run --rm -v "$PWD:/work:ro" schedlang my-tasks.slang
+```
+
 ## How it works
 
 | Step | Folder | What it does |
