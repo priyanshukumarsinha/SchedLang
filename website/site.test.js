@@ -1,5 +1,6 @@
 // Run build.sh first
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { POST } from './api/schedlang.js'
@@ -46,4 +47,33 @@ test('the page can read every answer', () => {
       assert.ok(Array.isArray(order), `${name}, ${plan}`)
     }
   }
+})
+
+test('every file that the terminal starts with has an answer', () => {
+  const programs = Object.values(load('programs', 'PROGRAMS'))
+  for (const [name, code] of Object.entries(load('programs', 'EXAMPLES'))) {
+    assert.match(name, /^\w+\.slang$/)
+    assert.ok(programs.includes(code), name)
+  }
+})
+
+test('the home page explains lines that are really in the answer', () => {
+  const lines = load('output', 'OUTPUT').videoFirst.split('\n')
+  const page = readFileSync('public/page.js', 'utf8')
+  const answer = new Function(page.match(/const ANSWER = \[[\s\S]*?\n\];/)[0] + ';return ANSWER')()
+  assert.ok(answer.length > 0)
+  for (const [find] of answer) assert.ok(lines.some((line) => find.test(line)), String(find))
+})
+
+// The page answers these two itself, so they must stay the same as in the C++ program
+test('the terminal says the same as the program, and the docs are right about exit codes', () => {
+  const page = readFileSync('public/page.js', 'utf8')
+  const run = (...files) => spawnSync('./schedlang', files, { encoding: 'utf8' })
+  const [none, missing, late] = [run(), run('nope.slang'), run('../examples/missed.slang')]
+  assert.ok(page.includes(none.stderr.trim().replace('./schedlang', 'schedlang')))
+  assert.equal(missing.stderr, 'ERROR: could not open nope.slang\n')
+  assert.ok(page.includes('`ERROR: could not open ${name}`'))
+  assert.deepEqual([none.status, missing.status, late.status], [1, 1, 0])
+  assert.match(late.stdout, /LATE/)
+  assert.equal(late.stderr, '')
 })

@@ -65,7 +65,7 @@ docker run --rm -v "$PWD:/work:ro" schedlang my-tasks.slang
 
 ## Run it on a server
 
-`server/` holds a small web server that runs this same C++ program. Send it a program, and it sends back what SchedLang printed. The editor on SchedLang's website uses it.
+`server/` holds a small web server that runs this same C++ program. Send it a program, and it sends back what SchedLang printed. SchedLang's website runs it in the same way.
 
 To put it on Google Cloud Run, open [Cloud Shell](https://shell.cloud.google.com), choose a project with billing, and run:
 
@@ -78,7 +78,7 @@ A program can have 20,000 bytes and run for 3 seconds. Nothing is saved.
 
 ## The website
 
-`website/` is SchedLang's own site: an editor, animations and documentation. The editor sends a program to `website/api/schedlang.js`, which runs the C++ program and sends back what it printed.
+`website/` is SchedLang's own site: a terminal, animations and documentation. The terminal sends a file to `website/api/schedlang.js`, which runs the C++ program and sends back what it printed.
 
 Vercel builds the site from this repository after every merge, and compiles SchedLang from the same code. So the site never runs an old version. To build and test it yourself, with Linux, g++, make and Node:
 

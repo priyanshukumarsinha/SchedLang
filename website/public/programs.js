@@ -1,5 +1,6 @@
+// The files that the terminal on the page starts with
 const EXAMPLES = {
-  'One late, one on time': `# Both tasks repeat. Together they need 97% of the processor.
+  'missed.slang': `# Both tasks repeat. Together they need 97% of the processor.
 
 task sensor {
     priority = 2;
@@ -15,7 +16,7 @@ task motor {
     period = 7;
 }
 `,
-  'A small robot': `# The camera starts a little later than the rest.
+  'robot.slang': `# The camera starts a little later than the rest.
 
 task motor {
     priority = 3;
@@ -38,18 +39,18 @@ task report {
     deadline = 80;
 }
 `,
-  'Pause, finish, gap': `# b interrupts a. From 4 to 8 nobody is waiting.
+  'gap.slang': `# b interrupts a. From 4 to 8 nobody is waiting.
 
 task a { priority = 1; duration = 3; deadline = 10; }
 task b { priority = 2; duration = 1; deadline = 4; start = 1; }
 task c { priority = 1; duration = 1; deadline = 5; start = 8; }
 `,
-  'Too much work': `# 125% of the processor. No method can save this.
+  'overload.slang': `# 125% of the processor. No method can save this.
 
 task a { priority = 2; duration = 3; deadline = 4; period = 4; }
 task b { priority = 1; duration = 3; deadline = 6; period = 6; }
 `,
-  'A mistake to fix': `task motor {
+  'mistake.slang': `task motor {
     priority = 1
     deadline = 7;
 }
@@ -63,8 +64,11 @@ const chip = slow => `# ${slow ? 'Half the speed, so every duration doubles.' : 
 
 // Every program that the page shows without asking the server
 const PROGRAMS = {
-  missed: EXAMPLES['One late, one on time'], robot: EXAMPLES['A small robot'], gap: EXAMPLES['Pause, finish, gap'],
-  much: EXAMPLES['Too much work'], mistake: EXAMPLES['A mistake to fix'],
+  missed: EXAMPLES['missed.slang'], robot: EXAMPLES['robot.slang'], gap: EXAMPLES['gap.slang'],
+  much: EXAMPLES['overload.slang'], mistake: EXAMPLES['mistake.slang'],
   videoFirst: drone(3, 1), steeringFirst: drone(1, 3), watchToday: watch(false), watchMusic: watch(true), fastChip: chip(1), slowChip: chip(2),
   pattern: 'task x { priority = 1; duration = 1; deadline = 2; period = 2; } task y { priority = 1; duration = 1; deadline = 3; period = 3; }',
 };
+
+// The use cases are files too
+Object.assign(EXAMPLES, { 'drone.slang': PROGRAMS.videoFirst, 'watch.slang': PROGRAMS.watchMusic, 'chip.slang': PROGRAMS.slowChip });

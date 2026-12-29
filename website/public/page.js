@@ -1,5 +1,14 @@
 const OFFLINE = 'The server did not answer. Please try again.';
 
+// The lines of an answer that the home page explains, and what they mean
+const ANSWER = [
+  [/^The repeating tasks need/, 'How busy the processor is. Above 100%, something is always late.'],
+  [/^  \d+-\d+  video #1/, 'The first run of video has the processor from 0 to 8.'],
+  [/^  steering \|/, 'One row for each task. A # is where it runs.'],
+  [/^  LATE: steering #1/, 'This is what you came for.'],
+  [/^  Every deadline is met/, 'The same tasks, with the earliest deadline first. Now nobody is late.'],
+];
+
 {
 const $ = id => document.getElementById(id);
 const missed = read(OUTPUT.missed);
@@ -33,78 +42,160 @@ function gantt(tasks, slots, to, extra = {}) {
   $('pattern').innerHTML = gantt(xy, [...one, ...one.map(s => ({ ...s, start: s.start + 6, end: s.end + 6, deadline: s.deadline + 6, run: s.run + 6 / xy[s.task].period, again: true }))], 12, { now: 6 });
 }
 
-// ---- Editor. "Run" sends the program to the server, where the C++ program runs. This page only draws the answer
+// ---- The files. The editor changes them, and both terminals read them
+const files = { ...EXAMPLES };
+const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isBad = line => /^ERROR|^\s+LATE|are late\.$|more than there is/.test(line);
+
+// What the C++ program prints for a file. It already answered the examples, so only a changed file goes to the server
+async function schedlang(code) {
+  const known = Object.keys(PROGRAMS).find(k => PROGRAMS[k] === code);
+  if (known) return OUTPUT[known];
+  const reply = await fetch('/api/schedlang', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: code });
+  const text = await reply.text();
+  if (reply.headers.get('X-SchedLang') !== 'yes') throw new Error('not an answer from SchedLang');
+  return text;
+}
+
+// ---- A terminal. schedlang is the real program. ls, cat, clear and help are small copies, so that you can look around
+function terminal(box, answered = () => {}) {
+  box.innerHTML = `<div role="log" aria-label="Terminal"></div><form><b aria-hidden="true">$</b><input aria-label="Type a command" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" enterkeyhint="go"></form>`;
+  const [log, form] = box.children, input = form.querySelector('input'), past = [];
+  let busy = false, at = 0;
+  const wait = ms => new Promise(done => setTimeout(done, still ? 0 : ms));
+
+  const print = async text => {
+    for (const line of text.replace(/\n$/, '').split('\n')) {
+      log.append(el('div', isBad(line) ? 'bad' : '', line || ' '));
+      box.scrollTop = box.scrollHeight;
+      if (!still) await wait(14);
+    }
+  };
+  const COMMANDS = {
+    help: () => 'schedlang <file.slang>   when each task runs, and which one is late\nls                       the files here\ncat <file>               what is in a file\nclear                    an empty screen',
+    ls: () => Object.keys(files).join('\n'),
+    cat: name => !name ? 'cat: which file?' : files[name] ?? `cat: ${name}: No such file or directory`,
+    clear: () => { log.textContent = ''; },
+    async schedlang(...names) {
+      if (names.length !== 1) return 'Usage: schedlang <file.slang>';
+      const [name] = names;
+      if (files[name] === undefined) return `ERROR: could not open ${name}`;
+      const code = files[name];
+      try {
+        const text = await schedlang(code);
+        answered(name, code, text);
+        return text;
+      } catch { return OFFLINE; }
+    },
+  };
+  async function run(command) {
+    if (busy) return;
+    busy = true; form.hidden = true;
+    const line = el('div', 'typed', command);
+    line.prepend(el('b', '', '$ '));
+    log.append(line);
+    box.scrollTop = box.scrollHeight;
+    const [name = '', ...rest] = command.trim().split(/\s+/);
+    if (name) {
+      if (past[past.length - 1] !== command) past.push(command);
+      const tool = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : () => `${name}: command not found. Type help to see what works here.`;
+      const text = await tool(...rest);
+      if (text) await print(text);
+    }
+    at = past.length; busy = false; form.hidden = false;
+    box.scrollTop = box.scrollHeight;
+  }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const command = input.value;
+    input.value = '';
+    await run(command);
+    input.focus({ preventScroll: true });
+  });
+  input.addEventListener('keydown', e => {
+    // Up and down walk through earlier commands, and Tab finishes a name
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      at = Math.min(past.length, Math.max(0, at + (e.key === 'ArrowUp' ? -1 : 1)));
+      input.value = past[at] ?? '';
+    } else if (e.key === 'Tab' && !e.shiftKey && input.value) {
+      const words = input.value.split(' '), last = words.pop();
+      const found = (words.length ? Object.keys(files) : Object.keys(COMMANDS)).filter(n => last && n.startsWith(last));
+      if (found.length !== 1) return;
+      e.preventDefault();
+      input.value = [...words, found[0]].join(' ') + (words.length ? '' : ' ');
+    }
+  });
+  // It may have printed while its page was closed, so it goes to the end when it is first seen
+  new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { box.scrollTop = box.scrollHeight; seen.disconnect(); } }).observe(box);
+  // A click anywhere goes to the prompt, unless some text was selected
+  box.addEventListener('click', () => { if (!String(getSelection())) input.focus({ preventScroll: true }); });
+  return {
+    run,
+    // Types a command letter by letter, unless the visitor starts to type first
+    async type(command) {
+      for (let i = 1; i <= command.length; i++) {
+        if (input.value !== command.slice(0, i - 1) || busy) return;
+        input.value = command.slice(0, i);
+        await wait(55);
+      }
+      if (input.value !== command) return;
+      await wait(300);
+      if (input.value === command) { input.value = ''; run(command); }
+    },
+  };
+}
+
+// ---- Home page: the first run, and what its lines mean. They are taken from the real answer
 {
-  const code = $('code'), out = $('out'), lines = $('lines'), pick = $('example'), button = $('run'), note = $('note');
-  const el = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  const demo = terminal($('demo'));
+  if (still) demo.run('schedlang drone.slang'); else setTimeout(() => demo.type('schedlang drone.slang'), 700);
+
+  $('infile').textContent = EXAMPLES['drone.slang'].trim();
+  const lines = OUTPUT.videoFirst.split('\n');
+  $('answer').innerHTML = ANSWER.map(([find, meaning]) => {
+    const line = lines.find(l => find.test(l));
+    return `<div><dt${isBad(line) ? ' class="hot"' : ''}>${line.trim()}</dt><dd>${meaning}</dd></div>`;
+  }).join('');
+}
+
+// ---- Terminal page: a file on one side, the terminal on the other, and the last answer as a picture below
+{
+  const code = $('code'), out = $('out'), lines = $('lines'), pick = $('example'), button = $('run');
   const number = bad => lines.innerHTML = code.value.split('\n').map((_, i) => `<li${i + 1 === bad ? ' class="bad"' : ''}>${i + 1}</li>`).join('');
-  pick.innerHTML = Object.keys(EXAMPLES).map(n => `<option>${n}</option>`).join('');
+  pick.innerHTML = Object.keys(files).map(n => `<option>${n}</option>`).join('');
 
   function drawPlan(tasks, plan, title) {
     const box = el('div', '', '');
     box.append(el('h3', '', title));
     if (plan.order.length) { box.append(el('p', '', plan.order.join(', then '))); return box; }
-    const to = plan.more ? plan.slots[plan.slots.length - 1].end : plan.end, first = plan.late[0];
+    const to = plan.more ? plan.slots[plan.slots.length - 1].end : plan.end;
     box.insertAdjacentHTML('beforeend', gantt(tasks, plan.slots, to));
-    box.append(first
-      ? el('p', 'verdict hot', `${plan.lateCount} of ${plan.runCount} runs ${plan.lateCount > 1 ? 'are' : 'is'} late. First, ${first.name} was due at ${first.deadline} and finished at ${first.finish}.`)
-      : el('p', 'verdict', 'Every deadline is met.'));
     if (plan.more) box.append(el('p', 'mute small', `The picture shows the first ${to} of ${plan.end}.`));
-    if (plan.isCut) box.append(el('p', 'mute small', 'The full pattern is longer than this. Only the first part was checked.'));
     return box;
   }
 
-  function show(text) {
-    const { error, line, tasks, use, plans } = read(text);
-    number(line);
-    lines.scrollTop = code.scrollTop;
+  const term = terminal($('terminal'), (name, sent, text) => {
+    const { error, line, tasks, plans } = read(text);
+    if (name === pick.value && sent === code.value) { number(line); lines.scrollTop = code.scrollTop; }
     out.textContent = '';
-    if (error) { out.append(el('p', 'err', error)); return; }
-    if (!tasks.length) { out.append(el('p', '', 'There are no tasks yet. Pick an example, or write one.')); return; }
-    if (use > 0) out.append(el('p', use > 100 ? 'hot' : '', `The repeating tasks need ${use.toFixed(1)}% of the processor${use > 100 ? ', which is more than there is' : ''}.`));
-    for (const p in POLICIES) out.append(drawPlan(tasks, plans[p], POLICIES[p]));
-    if (plans.priority.order.length) out.append(el('p', 'mute', 'Give every task a duration to see a timeline.'));
-    const more = el('details', '', '');
-    more.append(el('summary', '', 'What the C++ program printed'), el('pre', '', text));
-    out.append(more);
-  }
+    $('drawn').hidden = Boolean(error) || !tasks.length;
+    if (!$('drawn').hidden) for (const p in POLICIES) out.append(drawPlan(tasks, plans[p], POLICIES[p]));
+  });
+  const run = () => term.run(`schedlang ${pick.value}`);
+  const load = () => { code.value = files[pick.value]; code.scrollTop = 0; number(); $('command').textContent = `schedlang ${pick.value}`; };
 
-  let asked = 0; // an answer that arrives after a newer question is ignored
-  async function run() {
-    const mine = ++asked;
-    button.disabled = true; note.textContent = 'Running…';
-    try {
-      const reply = await fetch('/api/schedlang', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: code.value });
-      const text = await reply.text();
-      if (mine !== asked) return;
-      if (reply.headers.get('X-SchedLang') !== 'yes') throw new Error('not an answer from SchedLang');
-      show(text);
-      note.textContent = 'Done. This is what the C++ program answered.';
-    } catch {
-      if (mine === asked) note.textContent = OFFLINE;
-    } finally {
-      if (mine === asked) button.disabled = false;
-    }
-  }
-
-  const load = () => {
-    asked++;
-    button.disabled = false; note.textContent = '';
-    code.value = EXAMPLES[pick.value]; code.scrollTop = 0;
-    // The C++ program already answered the examples, so there is nothing to wait for
-    show(OUTPUT[Object.keys(PROGRAMS).find(k => PROGRAMS[k] === code.value)]);
-  };
-  code.addEventListener('input', () => { number(); note.textContent = 'Changed. Press Run to see the new answer.'; });
+  code.addEventListener('input', () => { files[pick.value] = code.value; number(); });
   code.addEventListener('scroll', () => lines.scrollTop = code.scrollTop);
-  code.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!button.disabled) run(); } });
+  code.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
   button.addEventListener('click', run);
-  pick.addEventListener('change', load);
-  $('reset').addEventListener('click', load);
-  load();
+  pick.addEventListener('change', () => { load(); run(); });
+  $('reset').addEventListener('click', () => { files[pick.value] = EXAMPLES[pick.value]; load(); });
+  load(); run();
 }
 
 // ---- A small player: play, pause and step. Starts by itself when it comes into view
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function player(figure, frames, draw, ms) {
   let at = 0, timer = 0, started = false;
   const bar = document.createElement('div');
@@ -293,30 +384,30 @@ function player(figure, frames, draw, ms) {
 
   // [tab, program, method, code to show, what is said and from when. "!" marks bad news]
   const CASES = [
-    { name: 'Drone: steering comes first', title: 'Give the right task the top priority', scene: 'drone', to: 16, open: 'videoFirst',
+    { title: 'Give the right task the top priority', scene: 'drone', to: 16, file: 'drone.slang',
       text: 'A drone sends video, reads sensors and steers. If video has the highest priority, steering is due at 5 and finishes at 14. Swap the two priorities and everything fits, on the same processor.',
       films: [
         ['Video first', 'videoFirst', 'priority', 'task video    { priority = <mark>3</mark>; … }\ntask steering { priority = <mark>1</mark>; … }', [[0, 'Video has the top priority, so it runs first.'], [5, '!Steering was due now. It is still waiting.'], [7.9, '!Nobody steered, and the tree is here.'], [12, '!Steering finally runs. SchedLang shows this before you fly.']]],
         ['Steering first', 'steeringFirst', 'priority', 'task video    { priority = <mark>1</mark>; … }\ntask steering { priority = <mark>3</mark>; … }', [[0, 'Steering now has the top priority, so it runs first.'], [2, 'Steering is done at 2, and the drone climbs.'], [4, 'Video uses the time that is left.'], [9.5, 'Over the tree. Every deadline is met.']]]] },
-    { name: 'Smartwatch: one more feature', title: 'Find out if one more feature fits', scene: 'watch', to: 24, open: 'watchMusic',
+    { title: 'Find out if one more feature fits', scene: 'watch', to: 24, file: 'watch.slang',
       text: 'A watch is 90% busy and always on time. Music would need another 30%. That is more than the processor has, so something will be late whatever the method. You know it before writing any of the music code.',
       films: [
         ['Today', 'watchToday', 'deadline', 'task heart { … }\ntask screen { … }\ntask gps { … }', [[0, 'The heart sensor and the screen are due sooner, so they go first.'], [6, 'GPS works in the time that is left.'], [18, 'Position found at 18, before it was due. The watch is 90% busy.']]],
         ['With music', 'watchMusic', 'deadline', 'task heart { … }\ntask screen { … }\ntask gps { … }\n<mark>task music { … }</mark>', [[0, 'Music joins. The tasks now need 120% of the processor.'], [9, 'GPS gets one unit, then it has to wait again.'], [20, '!GPS was due now, and it is not finished.'], [24, '!Found at 24, which is 4 too late. Leave music out, or make it lighter.']]]] },
-    { name: 'A chip with half the speed', title: 'See if a cheaper chip is enough', scene: 'chip', to: 16, open: 'slowChip',
+    { title: 'See if a cheaper chip is enough', scene: 'chip', to: 16, file: 'chip.slang',
       text: 'On a chip with half the speed, every duration doubles. These two tasks go from 49% to 97% busy. With highest priority first, the cheaper chip is late. With earliest deadline first, it is enough.',
       films: [
         ['Fast chip', 'fastChip', 'priority', 'task sensor { duration = <mark>1</mark>; … }\ntask motor  { duration = <mark>2</mark>; … }', [[0, 'The fast chip has a lot of free time. Is it more than you need?'], [8, 'Every deadline is met, and half of the time nobody runs.']]],
         ['Half speed, by priority', 'slowChip', 'priority', 'task sensor { duration = <mark>2</mark>; … }\ntask motor  { duration = <mark>4</mark>; … }', [[0, 'Half the speed, so both durations double.'], [5, 'The sensor is back. It has priority, so it interrupts the motor.'], [7, '!The motor was due now, and its work is not finished.'], [8, 'The motor carries on, but it was late once.']]],
         ['Half speed, by deadline', 'slowChip', 'deadline', 'task sensor { duration = 2; … }\ntask motor  { duration = 4; … }', [[0, 'The same chip and the same tasks, with the other method.'], [5, 'The sensor is back, but the motor is due sooner. It carries on.'], [6, 'The motor is done at 6, in time.'], [12, 'Every deadline is met. The cheaper chip is enough.']]]] },
-    { name: 'Check your homework', title: 'Check a scheduling exercise', scene: 'homework', to: 9, open: 'gap',
+    { title: 'Check a scheduling exercise', scene: 'homework', to: 9, file: 'gap.slang',
       text: 'Operating systems courses ask you to draw these timelines by hand. Write the tasks down, compare your drawing, and see exactly where it went wrong.',
       films: [
         ['Drawn by hand', 'gap', 'priority', 'task a { priority = 1; … }\ntask b { priority = 2; start = 1; … }\ntask c { priority = 1; start = 8; … }', [[0, 'First a runs for 3.'], [3, 'Then b runs for 1.'], [4, 'Nobody is waiting until 8.'], [8, 'Then c. The drawing is finished. Is it right?']], true],
         ['Checked by SchedLang', 'gap', 'priority', 'task a { priority = <mark>1</mark>; … }\ntask b { priority = <mark>2</mark>; start = <mark>1</mark>; … }\ntask c { priority = 1; start = 8; … }', [[0, 'SchedLang works out the same tasks.'], [1, '!b is ready at 1 and more important, so it should run here, not at 3.'], [2, 'Then a carries on and finishes at 4.'], [8.6, 'c was right. One mistake found.']]]] },
   ];
 
-  $('cases').innerHTML = CASES.map((c, i) => `<div class="case"><div><h3>${c.title}</h3><p>${c.text}</p><button data-case="${i}">Open it in the editor</button></div>
+  $('cases').innerHTML = CASES.map((c, i) => `<div class="case"><div><h3>${c.title}</h3><p>${c.text}</p><button data-case="${i}">Open ${c.file} in the terminal</button></div>
 <figure class="film" id="film${i}"><div class="bar tabs">${c.films.map(f => `<button aria-pressed="false">${f[0]}</button>`).join('')}</div><pre></pre><svg viewBox="0 0 400 180" role="img" aria-label="${c.title}">${SCENES[c.scene].svg}</svg><div class="time"></div><p class="say" aria-live="off"></p><div class="bar"><button class="go">Play</button></div></figure></div>`).join('');
 
   CASES.forEach((c, i) => {
@@ -373,11 +464,8 @@ function player(figure, frames, draw, ms) {
   $('cases').addEventListener('click', e => {
     const c = CASES[e.target.dataset.case];
     if (!c) return;
-    EXAMPLES[c.name] = PROGRAMS[c.open];
-    const pick = $('example');
-    if (![...pick.options].some(o => o.value === c.name)) pick.add(new Option(c.name));
-    pick.value = c.name;
-    pick.dispatchEvent(new Event('change'));
+    $('example').value = c.file;
+    $('example').dispatchEvent(new Event('change'));
     location.hash = 'try';
   });
 }
@@ -400,7 +488,7 @@ function player(figure, frames, draw, ms) {
     const page = target.closest('main') || pages[0];
     for (const p of pages) p.hidden = p !== page;
     document.title = page.dataset.title;
-    for (const a of document.querySelectorAll('#links a[href^="#"]')) a.toggleAttribute('aria-current', page.contains($(a.hash.slice(1))));
+    for (const a of document.querySelectorAll('#links a[href^="#"]')) a.toggleAttribute('aria-current', page.contains($(a.hash.slice(1))) && (a.hash === '#install') === (target.id === 'install'));
     // The start of a page goes to the very top, and a part of the docs to that part
     if (target === page.querySelector('header, section')) scrollTo({ top: 0, behavior: 'instant' });
     else target.scrollIntoView({ behavior: 'instant' });
