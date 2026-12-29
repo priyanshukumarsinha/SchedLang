@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SchedLang</title>
+<title>SchedLang | A command line tool for real-time tasks</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A small language for real-time tasks. Write down each task's priority, deadline and duration, and see when each one runs and which deadlines are missed.">
+<meta name="description" content="A command line tool for real-time tasks. Give it a text file with your tasks, and it prints when each one runs and which one is late.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,26 +12,29 @@
 <body>
 <nav aria-label="Main"><div class="in"><a class="brand" href="#top">SchedLang</a>
 <button id="menu" aria-expanded="false" aria-controls="links" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M3 6H21"/><path class="m" d="M3 12H21"/><path class="b" d="M3 18H21"/></svg></button>
-<div id="links"><a href="#try">Try it</a><a href="#how">How it works</a><a href="#uses">Use cases</a><a href="#docs">Docs</a><a href="https://github.com/priyanshukumarsinha/SchedLang">GitHub</a></div></div></nav>
-<main id="home" data-title="SchedLang"><header class="band hero" id="top"><div class="in">
-<h1>Find out which task will be late</h1>
-<p>SchedLang is a small language for real-time tasks. Write down each task's priority, deadline and duration, and it shows when each one runs and whether any deadline is missed.</p>
-<div class="bar"><a class="btn main" href="#try">Write and run a program</a><a class="btn" href="#docs">Read the docs</a></div>
+<div id="links"><a href="#try">Terminal</a><a href="#install">Install</a><a href="#how">How it works</a><a href="#uses">Use cases</a><a href="#docs">Docs</a><a href="https://github.com/priyanshukumarsinha/SchedLang">GitHub</a></div></div></nav>
+<main id="home" data-title="SchedLang | A command line tool for real-time tasks"><header class="band hero" id="top"><div class="in">
+<div><h1>Find out which task will be late</h1>
+<p>SchedLang is a command line tool. Give it a file with your tasks, and it prints when each one runs and which one is late.</p>
+<div class="bar"><a class="btn main" href="#install">Install it</a><a class="btn" href="#try">Open the terminal</a></div></div>
+<div class="term" id="demo"></div>
 </div></header>
-<section class="band white"><div class="in"><h2>Same two tasks, two answers</h2>
-<p>Both tasks share one processor. The only difference below is who goes first. This is the start of each timeline, from 0 to 15.</p><div class="duo" id="duo"></div></div></section>
-<section class="band"><div class="in"><ul class="pages"><li><a href="#try"><b>Write and run a program</b><span>Change the tasks, press Run and see the timelines.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#how"><b>How it works</b><span>Pictures and animations, from letters to a timeline.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#uses"><b>Use cases</b><span>A drone, a smartwatch, a cheaper chip and homework.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#docs"><b>Docs</b><span>Install it, learn the language, and read how it decides.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li></ul></div></section>
+<section class="band white"><div class="in"><h2>One file in, one answer out</h2>
+<div class="io"><div><h3>Write your tasks down</h3><p><code>drone.slang</code> is a plain text file.</p><pre class="paper" id="infile"></pre></div>
+<div><h3>Run it</h3><p>One command and one file. Nothing to set up.</p><pre class="paper"><b>$</b> schedlang drone.slang</pre></div>
+<div><h3>Read the answer</h3><dl class="lines" id="answer"></dl></div></div></div></section>
+<section class="band"><div class="in"><ul class="pages"><li><a href="#try"><b>Terminal</b><span>Change a file and run it, here in your browser.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#install"><b>Install</b><span>Build it with make, or use Docker.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#how"><b>How it works</b><span>Pictures and animations, from letters to a timeline.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li><li><a href="#uses"><b>Use cases</b><span>A drone, a smartwatch, a cheaper chip and homework.</span><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14H24M15 5l9 9-9 9"/></svg></a></li></ul></div></section>
 </main>
 
 
-<main data-title="Write and run a program | SchedLang" hidden><section class="band deep" id="try"><div class="in">
-<h1>Write and run a program</h1>
-<p>Change a number and press Run. A server runs your program with the real C++ version of SchedLang, and this page draws the answer. Nothing is saved.</p>
-<div class="bar" style="margin-top:44px"><label for="example">Example</label><select id="example"></select><button id="reset">Reset</button></div>
-<div class="lab"><div><div class="edit"><ol id="lines" aria-hidden="true"></ol><textarea id="code" aria-label="SchedLang program" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div>
-<div class="bar" style="margin-top:24px"><button id="run" class="run">Run</button><span id="note" class="small" role="status"></span></div></div>
-<div class="out" id="out" aria-live="polite"></div></div>
-<div class="onward"><a class="btn" href="#how">Next: how it works</a></div></div></section></main>
+<main data-title="Terminal | SchedLang" hidden><section class="band deep" id="try"><div class="in">
+<h1>Terminal</h1>
+<p>Change the file and press Run, or type a command. <code>schedlang</code> is the real C++ program, running on a server. Nothing is saved.</p>
+<div class="lab"><div><div class="bar"><label for="example">File</label><select id="example"></select><button id="reset">Reset</button></div>
+<div class="edit"><ol id="lines" aria-hidden="true"></ol><textarea id="code" aria-label="The file" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea></div></div>
+<div><div class="bar"><button id="run" class="run">Run</button><code class="mute" id="command"></code></div><div class="term" id="terminal"></div></div></div>
+<div class="drawn" id="drawn"><h2>The same answer, drawn</h2><div class="out" id="out"></div></div>
+<div class="onward"><a class="btn" href="#install">Next: install it</a></div></div></section></main>
 
 <main data-title="How it works | SchedLang" hidden><section class="band white" id="how"><div class="in">
 <h1>How it works</h1>
@@ -60,20 +63,23 @@
 <figure id="sched"><div class="bar" style="margin-bottom:36px"><button id="byP" aria-pressed="true">Highest priority</button><button id="byD" aria-pressed="false">Earliest deadline</button></div>
 <div id="schart" style="--names:66px;--h:46px"></div><div class="wait" id="swait"></div><p class="say" id="ssay" style="min-height:76px;margin-top:8px"></p></figure></div>
 
+<div style="margin-top:clamp(112px,15vw,210px)"><h2>Same two tasks, two answers</h2>
+<p>The only difference is who goes first. This is the start of each timeline, from 0 to 15.</p><div class="duo" id="duo"></div></div>
+
 <div class="onward"><a class="btn" href="#uses">Next: use cases</a></div></div></section></main>
 <main data-title="Use cases | SchedLang" hidden><section class="band" id="uses"><div class="in"><h1>Where it helps</h1>
 <p>Four small proofs. Each timeline is the real output of the program above it, and the scene shows what it would mean. The task numbers are made-up examples, not measurements from a device.</p>
 <div id="cases"></div><div class="onward"><a class="btn" href="#docs">Next: the docs</a></div></div></section></main>
-<main data-title="Docs | SchedLang" hidden><header class="band" id="docs" style="padding-bottom:0"><div class="in"><h1>Documentation</h1><p>How to install SchedLang, write a program, and read the answer.</p>
-<p class="toc"><a href="#install">Install</a><a href="#docker">Docker</a><a href="#licence">Licence</a><a href="#language">The language</a><a href="#detail">How it decides</a><a href="#tests">Tests</a><a href="#limits">Limits</a></p></div></header>
+<main data-title="Docs | SchedLang" hidden><header class="band" id="docs" style="padding-bottom:0"><div class="in"><h1>Documentation</h1><p>How to install SchedLang, run it, and write your own file.</p>
+<p class="toc"><a href="#install">Install</a><a href="#docker">Docker</a><a href="#cli">Command line</a><a href="#licence">Licence</a><a href="#language">The language</a><a href="#detail">How it decides</a><a href="#tests">Tests</a><a href="#limits">Limits</a></p></div></header>
 <section class="band" id="install"><div class="in">
-<h2>Run it on your computer</h2>
-<div class="two"><div><p style="margin-top:0">You need <code>git</code>, <code>make</code> and a C++17 compiler. The tests also need Python 3.</p>
+<h2>Install</h2>
+<div class="two"><div><p style="margin-top:0">On Linux and macOS, you need <code>git</code>, <code>make</code> and a C++17 compiler.</p>
 <div class="codebox"><pre id="cmds">git clone https://github.com/priyanshukumarsinha/SchedLang.git
 cd SchedLang
 make
-./build/schedlang examples/missed.slang
-make test</pre></div><div class="bar" style="margin-top:24px"><button data-copy="cmds">Copy the commands</button><span class="small" role="status"></span></div></div>
+sudo cp build/schedlang /usr/local/bin/</pre></div><div class="bar" style="margin-top:24px"><button data-copy="cmds">Copy the commands</button><span class="small" role="status"></span></div><p>The last line puts it with your other commands, so that <code>schedlang</code> works in every folder. Try it:</p>
+<div class="codebox"><pre>schedlang examples/missed.slang</pre></div></div>
 <div><h3>What is in the repository</h3><table style="margin-top:22px"><tbody>
 <tr><th><code>lexer/</code></th><td>Letters to tokens, with line and column</td></tr><tr><th><code>parser/</code></th><td>Grammar, syntax tree and rule checks</td></tr><tr><th><code>scheduler/</code></th><td>The clock, the two methods and the late runs</td></tr><tr><th><code>examples/</code></th><td>Three programs to start from</td></tr><tr><th><code>tests/</code></th><td>Every check on this page</td></tr><tr><th><code>Dockerfile</code></th><td>Builds a small image that runs SchedLang</td></tr></tbody></table></div></div>
 <div class="two" style="margin-top:clamp(96px,11vw,150px)"><div id="docker"><h3>Or use Docker</h3><p>No compiler needed. The first run shows an example. The second one runs your own file from the folder you are in.</p>
@@ -85,7 +91,28 @@ docker run --rm -v "$PWD:/work:ro" schedlang my-tasks.slang</pre></div><div clas
 <div id="licence"><h3>Licence</h3><p>SchedLang is open source under the <a href="https://github.com/priyanshukumarsinha/SchedLang/blob/main/LICENSE">MIT licence</a>, copyright 2025 Priyanshu Kumar Sinha.</p><p>You may use, copy, change and share it, also in paid work, as long as you keep the copyright and licence text with it. It comes without any warranty.</p>
 <p class="small mute">The fonts on this site are Space Grotesk, Inter and JetBrains Mono, all under the SIL Open Font License.</p></div></div>
 </div></section>
-<section class="band white" id="language"><div class="in">
+<section class="band white" id="cli"><div class="in">
+<h2>Command line</h2>
+<pre class="usage">schedlang &lt;file.slang&gt;</pre>
+<p>It takes one file and has no options. It prints your tasks, then a plan for each of the two methods.</p>
+<div class="two"><div><h3>What comes back</h3><table class="nowrap" style="margin-top:22px"><tbody>
+<tr><th>Answer</th><td>Goes to standard output, so you can save it or send it to another command</td></tr>
+<tr><th>Mistakes</th><td>Go to standard error, and start with <code>ERROR:</code></td></tr>
+<tr><th>Exit code 0</th><td>It printed an answer, even if a task is late</td></tr>
+<tr><th>Exit code 1</th><td>No file, or a mistake in the file</td></tr></tbody></table></div>
+<div><h3>With other commands</h3>
+<div class="codebox"><pre><span class="mute"># Only the late tasks</span>
+schedlang tasks.slang | grep LATE
+
+<span class="mute"># Save the answer</span>
+schedlang tasks.slang &gt; plan.txt
+
+<span class="mute"># Stop a script when a task is late</span>
+if schedlang tasks.slang | grep -q LATE; then
+  exit 1
+fi</pre></div></div></div>
+</div></section>
+<section class="band" id="language"><div class="in">
 <h2>The language</h2>
 <p>A program is a list of tasks. Each one has a name and a few properties, in any order. A <code>#</code> starts a comment.</p>
 <div class="two"><div><h3>Properties</h3><table style="margin-top:22px"><thead><tr><th>Name</th><th>Meaning</th><th>Allowed</th></tr></thead><tbody>
@@ -106,7 +133,7 @@ PropertyName ::= "priority" | "deadline"
 <li>Two tasks with one name<code class="hot">Duplicate task name: 'controlLoop' at line 6</code></li>
 <li>A property it does not know<code class="hot">Unexpected token in task body at line 2:3, got 'speed'. Expected a property such as 'priority', or '}'.</code></li></ul></div></div>
 </div></section>
-<section class="band" id="detail"><div class="in"><h2>How it decides, in detail</h2><div class="step"><div><h3>What the numbers mean on the clock</h3>
+<section class="band white" id="detail"><div class="in"><h2>How it decides, in detail</h2><div class="step"><div><h3>What the numbers mean on the clock</h3>
 <p>All times use one unit, and you choose it: milliseconds, seconds or anything else.</p>
 <p>A deadline is counted from the moment the task is ready, not from zero. This task is ready at 2 and gets 6 units, so it is due at 8. The next run is ready at 10.</p></div>
 <figure style="background:var(--panel)"><svg viewBox="0 0 400 236" role="img" aria-label="A task that starts at 2, runs for 3, is due 6 after it is ready, and repeats every 8.">
@@ -156,7 +183,7 @@ task <mark>motor</mark> { … }</pre><p class="small" style="margin:0"><b>Same n
 <section class="band deep" id="tests"><div class="in">
 <h2>Checked against a second scheduler</h2>
 <p>The real scheduler jumps from event to event. The tests have another one, written in Python in a slower and simpler way: it decides again at every tick of the clock. Both must give the same timeline.</p>
-<p>The editor on this site uses this same C++ program. It runs on a server, and the page only draws what it printed.</p>
+<p>The terminal on this site runs this same C++ program, on a server.</p>
 <div class="figs"><div><b>400</b><p>random programs, compared with the second scheduler</p></div><div><b>300</b><p>scrambled files, to make sure broken input never crashes it</p></div><div><b>17</b><p>kinds of mistakes, each with the right message</p></div><div><b>3</b><p>systems, Linux, macOS and Windows, built and tested after every push</p></div></div>
 </div></section>
 <section class="band" id="limits"><div class="in two" style="margin-top:0"><div><h2>What it does not do</h2>
