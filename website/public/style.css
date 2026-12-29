@@ -116,6 +116,8 @@ main{min-height:calc(100vh - 57px)}
 .lab .term,.edit{margin-top:20px}
 .drawn{margin-top:clamp(72px,9vw,120px)}
 .edit{display:grid;grid-template-columns:44px minmax(0,1fr);background:#0b3040;border-radius:6px;overflow:hidden}
+.edit textarea{outline:0}
+.edit:has(textarea:focus-visible){outline:3px solid var(--hot);outline-offset:3px}
 .edit ol{list-style:none;margin:0;padding:14px 8px 14px 0;text-align:end;font:16px/24px "JetBrains Mono",monospace;color:#7fa5b4;overflow:hidden;height:565px}
 .edit li.bad{background:var(--hot);color:#2a0013;margin-inline-end:-8px;padding-inline-end:8px}
 textarea{height:565px;resize:none;border:0;background:transparent;color:#eef8fb;font-size:16px;line-height:24px;padding:14px 12px 14px 6px;white-space:pre;overflow:auto;width:100%;tab-size:4}
